@@ -108,6 +108,9 @@ body.tb .soro{width:auto!important;height:58vh!important;max-width:90vw}
 body.tb .say{display:none}
 
 .imagaid{margin:8px 0;padding:8px;border-radius:14px;background:#f5f3ff;border:2px dashed #c4b5fd}.flashbig .soro{max-width:92vw}
+
+.stp{flex-wrap:wrap;gap:6px}.stp .chip{white-space:nowrap}
+.stp .chip{width:auto!important;height:auto!important;padding:10px 14px;font-size:.95rem;flex:1}.stp .chip.on{background:var(--v);color:#fff}
 </style></head><body>
 <div id="app"></div><div id="md"></div><button class="btn w tbx" id="tbx" aria-label="Quitter le mode tableau">✕ Quitter le tableau</button>
 <div id="sndslot" style="display:none"></div>
@@ -582,10 +585,11 @@ var K="cds_v2";
 function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 var DEF={students:{},results:[],level:2,pin:"",open:false,
  audio:{mute:false,instr:true,nums:true,enc:true,sfx:true,vol:.9,rate:1,profile:"calm",voice:""},
- flash:{nb:4,lo:1,hi:4,cap:9,diff:1,ms:1400,auto:true,speak:false,sn:0},
- aud:{nb:4,lo:1,hi:4,cap:9,diff:1,pace:3000}};
+ flash:{nb:3,lo:1,hi:4,cap:9,diff:1,ms:1400,auto:true,speak:false,sn:1,m:"tete"},
+ aud:{nb:3,lo:1,hi:4,cap:9,diff:1,pace:3000,sn:1,m:"tete"}};
 var P=Object.assign({},DEF,ld(K)||{});
 ["audio","flash","aud"].forEach(function(k){P[k]=Object.assign({},DEF[k],P[k])});
+if(!P.v4){P.v4=1;P.flash.sn=Math.max(1,P.flash.sn||1);P.aud.sn=Math.max(1,P.aud.sn||1);P.flash.nb=Math.min(P.flash.nb,5);P.aud.nb=Math.min(P.aud.nb,5)}
 if(!P.v3){P.v3=1;P.aud.pace=Math.max(P.aud.pace,3000);P.audio.rate=Math.min(P.audio.rate,.85);P.flash.ms=Math.max(P.flash.ms,1400)}
 var old=ld("cds_v1");
 if(old&&old.stars&&Object.keys(old.stars).length&&!P.migrated){P.students.ancien={name:old.name||"Ancien profil",stars:old.stars,xp:old.xp||0,created:Date.now()};P.migrated=1}
@@ -655,7 +659,7 @@ function bar(back,title){return'<div class="top notb"><button class="btn w" data
 function bubble(who,t,state){return'<div class="say"><div class="chbox">'+ch(who,state||"explain")+'</div><div class="bubble">'+t+'<button class="spk" data-a="speak" data-v="'+strip(t).replace(/"/g,"&quot;")+'" aria-label="Écouter">🔊</button></div></div>'}
 function stepper(grp,k,label,val,txt){return'<div class="stp"><span>'+label+'</span><span><button data-a="adj" data-g="'+grp+'" data-k="'+k+'" data-v="-1">−</button> <b>'+(txt||val)+'</b> <button data-a="adj" data-g="'+grp+'" data-k="'+k+'" data-v="1">+</button></span></div>'}
 function toggle(grp,k,label,on){return'<div class="stp"><span>'+label+'</span><button class="tog '+(on?"on":"")+'" data-a="tog" data-g="'+grp+'" data-k="'+k+'">'+(on?"Oui":"Non")+'</button></div>'}
-var FLD={nb:[2,12,1],lo:[1,9,1],hi:[1,20,1],ms:[300,3000,100],pace:[1000,8000,500],sn:[0,25,1]},CAPS=[4,9,19,99],DIFFS=["Facile (+ seulement)","Moyen (+ et −)","Difficile (beaucoup de −)"],MIX=[0,.3,.5];
+var FLD={nb:[2,6,1],lo:[1,9,1],hi:[1,20,1],ms:[300,3000,100],pace:[1000,8000,500],sn:[1,25,1]},CAPS=[4,9,19,99],DIFFS=["Facile (+ seulement)","Moyen (+ et −)","Difficile (beaucoup de −)"],MIX=[0,.3,.5];
 function adj(g,k,d){var o=P[g];if(k==="cap"){var i=CAPS.indexOf(o.cap);o.cap=CAPS[Math.max(0,Math.min(CAPS.length-1,i+d))]}else if(k==="diff"){o.diff=Math.max(0,Math.min(2,o.diff+d))}else{var f=FLD[k];o[k]=Math.max(f[0],Math.min(f[1],o[k]+d*f[2]))}
   if(o.lo>o.hi){if(k==="lo")o.hi=o.lo;else o.lo=o.hi}if(o.cap<o.hi)o.cap=CAPS.filter(function(c){return c>=o.hi})[0]||99;save()}
 function ansBox(kp,ph){var keys=kp==="sym"?["&lt;","=","&gt;"]:["1","2","3","4","5","6","7","8","9"];
@@ -774,57 +778,63 @@ function flip(i){var m=ST.mem;if(m.done[i]||m.open.indexOf(i)>=0||m.open.length>
     render();TIM=setTimeout(function(){m.open=[];sKo();render()},900);return}render()}
 
 /* ---------- Flash Anzan (visuel) ---------- */
-function cfgView(g,title,extra){var o=P[g],h='';
-  h+=stepper(g,"nb","Nombre de termes",o.nb)+stepper(g,"lo","Plus petit nombre",o.lo)+stepper(g,"hi","Plus grand nombre",o.hi)+stepper(g,"cap","Résultat maximum",o.cap)+stepper(g,"diff","Difficulté",o.diff,DIFFS[o.diff]);
+function lvTxt(n){return"Séance "+n+(n<=2?" · 1 nombre":"")}
+function cfgView(g,title,extra){var o=P[g],spd=g==="flash"?stepper("flash","ms","Vitesse (durée par nombre)",o.ms,(o.ms/1000).toFixed(1)+" s"):stepper("aud","pace","Vitesse (pause entre nombres)",o.pace,(o.pace/1000).toFixed(1)+" s");
+  var h=(o.sn<=2?'<div class="stp"><span>Nombre de termes</span><b>1 nombre</b></div>':stepper(g,"nb","Nombre de termes",o.nb))+spd+stepper(g,"sn","Niveau (séance du livre)",o.sn,lvTxt(o.sn));
+  h+=o.sn<=2?'':'<div class="stp" style="display:block"><span>Façon de calculer</span><div class="chips notb" style="margin-top:6px"><button class="chip '+(o.m==="tete"?"on":"")+'" data-a="setm" data-g="'+g+'" data-v="tete">🧠 Dans la tête</button><button class="chip '+(o.m==="soro"?"on":"")+'" data-a="setm" data-g="'+g+'" data-v="soro">🧮 Avec le soroban</button></div></div>';
   return h+extra}
 VIEWS.flash=function(){
   var o=P.flash,h='';
   if(FL.phase==="cfg"){
     h=bar("home","⚡ Flash Anzan")+'<div class="card"><div class="say"><div class="chbox">'+ch("y","welcome",90)+'</div><div class="bubble">Regarde les nombres un par un, garde le résultat dans ta tête, puis tape-le !</div></div>'+
-     cfgView("flash","",stepper("flash","sn","Séance du livre (0 = libre)",o.sn,o.sn?"Séance "+o.sn+(o.sn<=2?" · lecture du soroban":" · opérations de la séance"):"Libre")+stepper("flash","ms","Durée de chaque nombre",o.ms,(o.ms/1000).toFixed(1)+" s")+toggle("flash","auto","Défilement automatique",o.auto)+toggle("flash","speak","Dire les nombres à voix haute",o.speak))+
+     cfgView("flash","",toggle("flash","speak","Dire les nombres à voix haute",o.speak))+
      '<div class="chips" style="margin-top:12px"><button class="btn big g" data-a="fstart">▶ Démarrer</button><button class="btn" data-a="tbon" data-v="flash">📽️ Mode Tableau</button><button class="btn w" data-a="audioset">🔊 Son et voix</button></div></div>';
   }else if(FL.phase==="run"||FL.phase==="prep"){
-    h='<div class="card center"><div class="flashbig" id="fd" aria-live="polite"></div><div class="chips">'+
+    h='<div class="card center"><div class="flashbig" id="fd" aria-live="polite"></div>'+(soroOn(o,FL)?soroBlock(FL,"🧮 Calcule avec ton soroban."):"")+'<div class="chips">'+
      (FL.phase==="run"?'<button class="btn w" data-a="fpause">'+(FL.paused?"▶ Reprendre":"⏸ Pause")+'</button>':'')+
      (FL.phase==="run"&&!o.auto?'<button class="btn big o" data-a="fnext">Suivant ▶</button>':'')+
      '<button class="btn w" data-a="frestart">↺ Recommencer</button><button class="btn w" data-a="fquit">✕ Quitter</button></div></div>';
   }else if(FL.phase==="ans"){
-    h='<div class="card center"><h2>🧠 Quel est le résultat ?</h2>'+ansBox()+'<div class="chips"><button class="btn w" data-a="frestart">↺ Revoir la suite</button></div></div>';
+    h='<div class="card center"><h2>'+(soroNeed(FL)?"🧮 Représente le nombre sur le soroban":o.m==="soro"?"🧮 Montre le résultat sur le soroban":"🧠 Quel est le résultat ?")+'</h2>'+((soroNeed(FL)||o.m==="soro")?soroBlock(FL,"Déplace les perles, puis valide.")+'<div class="chips"><button class="btn big g" data-a="svalid">✅ Valider</button></div>':ansBox())+'<div class="chips"><button class="btn w" data-a="frestart">↺ Revoir la suite</button></div></div>';
   }else{
     var good=FL.good;h='<div class="card center pop">'+ch(good?"h":"y",good?"correct":"retry",130)+'<h2>'+(good?"Bravo !":"Essaie encore !")+'</h2><div class="big3">'+FL.seq.map(function(v,i){return(i?(v<0?" − ":" + "):"")+Math.abs(v)}).join("")+' = '+FL.res+'</div><p>Ta réponse : <b>'+FL.given+'</b></p>'+
      '<div class="chips"><button class="btn" data-a="frestart">↺ Même suite</button><button class="btn g" data-a="fnew">🔀 Nouvelle suite</button><button class="btn w" data-a="fcfg">⚙ Réglages</button></div></div>';
   }
   return h;
 };
+function soroOn(o,st){return o.m==="soro"&&!(st.sq&&st.sq.rep)}
+function soroNeed(st){return st.sq&&st.sq.rep}
+function soroBlock(st,msg){var rods=(st.sq&&st.sq.rep)?1:2;mounts.push({id:"fsr",o:{rods:rods,vals:st.sv||(rods===1?[0]:[0,0]),onChange:function(c){st.sv=c.get()}}});return'<div class="imagaid"><div class="muted center">'+msg+'</div><div id="fsr"></div></div>'}
+function soroVal(st){return(st.sv||[0]).reduce(function(n,x){return n*10+x},0)}
 function flashShow(txt){var d=$("fd");if(d)d.innerHTML=txt}
 function flashRun(from){
   var o=P.flash,my=++AT;FL.phase="run";FL.paused=false;FL.i=from||0;render();
   function step(){if(my!==AT)return;
     if(FL.i>=FL.seq.length){FL.phase="ans";render();speakP("Quel est le résultat ?","nums");return}
-    var v=FL.seq[FL.i],t=(FL.i?(v<0?"−":"+"):"")+Math.abs(v);if(FL.sq&&FL.sq.read){flashShow("");mountSoroban($("fd"),{rods:1,vals:[v],locked:true})}else flashShow(t);tone(660,.06,"sine",.08);if(o.speak)speakP((FL.i?(v<0?"moins ":"plus "):"")+frNum(Math.abs(v)),"nums");FL.i++;
+    var v=FL.seq[FL.i],t=(FL.i?(v<0?"−":"+"):"")+Math.abs(v);flashShow(t);tone(660,.06,"sine",.08);if(o.speak)speakP((FL.i?(v<0?"moins ":"plus "):"")+frNum(Math.abs(v)),"nums");FL.i++;
     if(o.auto)TIM=setTimeout(function(){if(my!==AT)return;flashShow("");TIM=setTimeout(step,160)},o.ms);else FL.wait=true}
   FL.step=step;step();
 }
-function flashPrep(){var my=++AT,c=3;FL.phase="prep";render();(function t(){if(my!==AT)return;if(c===0){flashRun(0);return}flashShow(String(c));tone(500,.08,"sine",.1);c--;TIM=setTimeout(t,650)})()}
+function flashPrep(){var my=++AT,c=3;FL.sv=null;FL.phase="prep";render();(function t(){if(my!==AT)return;if(c===0){flashRun(0);return}flashShow(String(c));tone(500,.08,"sine",.1);c--;TIM=setTimeout(t,650)})()}
 function flashGenFor(n){var m=n;while(m>=1){var gs=(S[m]&&S[m].games)||[];for(var i=0;i<gs.length;i++)if(/^flash/.test(gs[i][0])&&G[gs[i][0]])return gs[i][0];m--}return"flash"}
-function seanSeq(n){
-  if(n<=2){var hi=4,v=rnd(0,hi);return{seq:[v],res:v,read:true}}
-  var q=G[flashGenFor(n)](2),sq=q.seq.map(function(s){return parseInt(String(s).replace("−","-").replace("+",""),10)});
-  return{seq:sq,res:+q.ans}}
-function newSeq(g){var o=P[g];if(g==="flash"&&o.sn>0)return seanSeq(o.sn);var r=mkSeq(o.nb,o.lo,o.hi,o.cap,MIX[o.diff]);return r}
+function seanSeq(n,nb,hard){
+  if(n<=2){var v=rnd(1,n===1?4:9);return{seq:[v],res:v,rep:true}}
+  var best=null;for(var t=0;t<30;t++){var q=G[flashGenFor(n)](hard?3:2),sq=q.seq.map(function(s){return parseInt(String(s).replace("\u2212","-").replace("+",""),10)});if(!best||sq.length>best.length)best=sq;if(sq.length>=nb){best=sq;break}}
+  var sq2=best.slice(0,nb),r=sq2.reduce(function(a,b){return a+b},0);return{seq:sq2,res:r}}
+function newSeq(g){var o=P[g];return seanSeq(o.sn,o.nb,o.m==="soro")}
 /* ---------- Calcul mental audio ---------- */
 VIEWS.audio=function(){
   var o=P.aud,h='';
   if(AS.phase==="cfg"){
     h=bar("home","🎧 Calcul mental audio")+'<div class="card"><div class="say"><div class="chbox">'+ch("h","listen",90)+'</div><div class="bubble">Écoute les nombres. Rien n\'est écrit ! Puis tape le résultat.</div></div>'+
-     cfgView("aud","",stepper("aud","pace","Pause entre les nombres",o.pace,(o.pace/1000).toFixed(1)+" s"))+
+     cfgView("aud","","")+
      ((HAS||TTS)?'':'<div class="warn">⚠️ La voix n\'est pas disponible dans cette fenêtre. Tu pourras afficher la suite à la place.</div>')+
      '<div class="chips" style="margin-top:12px"><button class="btn big g" data-a="astart">🎧 Écouter</button><button class="btn" data-a="tbon" data-v="audio">📽️ Mode Tableau</button><button class="btn w" data-a="audioset">🔊 Son et voix</button></div></div>';
   }else if(AS.phase==="listen"){
-    h='<div class="card center"><div class="wave">🔊</div><p class="muted">J\'écoute… '+(AS.i||0)+' / '+AS.seq.length+'</p>'+(AU.failed?'<div class="warn">La voix ne répond pas. '+(ERRTXT[AU.err]||"")+' <button class="chip" data-a="ashow">Afficher la suite</button> <button class="chip" data-a="audioset">🔊 Son et voix</button></div>':'')+
+    h='<div class="card center"><div class="wave">🔊</div>'+(soroOn(o,AS)?soroBlock(AS,"🧮 Calcule avec ton soroban."):"")+'<p class="muted">J\'écoute… '+(AS.i||0)+' / '+AS.seq.length+'</p>'+(AU.failed?'<div class="warn">La voix ne répond pas. '+(ERRTXT[AU.err]||"")+' <button class="chip" data-a="ashow">Afficher la suite</button> <button class="chip" data-a="audioset">🔊 Son et voix</button></div>':'')+
      '<div class="chips"><button class="btn w" data-a="aquit">✕ Quitter</button></div></div>';
   }else if(AS.phase==="ans"){
-    h='<div class="card center"><h2>🧠 Quel est le résultat ?</h2>'+(AS.shown?'<div class="big3" style="font-size:2.4rem">'+AS.seq.map(function(v,i){return(i?(v<0?" − ":" + "):"")+Math.abs(v)}).join("")+'</div>':'')+ansBox()+'<div class="chips"><button class="btn" data-a="areplay">🔁 Rejouer</button><button class="btn w" data-a="aquit">✕ Quitter</button></div></div>';
+    h='<div class="card center"><h2>'+(soroNeed(AS)?"🧮 Représente le nombre sur le soroban":o.m==="soro"?"🧮 Montre le résultat sur le soroban":"🧠 Quel est le résultat ?")+'</h2>'+(AS.shown?'<div class="big3" style="font-size:2.4rem">'+AS.seq.map(function(v,i){return(i?(v<0?" − ":" + "):"")+Math.abs(v)}).join("")+'</div>':'')+((soroNeed(AS)||o.m==="soro")?soroBlock(AS,"Déplace les perles, puis valide.")+'<div class="chips"><button class="btn big g" data-a="svalid">✅ Valider</button></div>':ansBox())+'<div class="chips"><button class="btn" data-a="areplay">🔁 Rejouer</button><button class="btn w" data-a="aquit">✕ Quitter</button></div></div>';
   }else{
     var good=AS.good;h='<div class="card center pop">'+ch(good?"h":"y",good?"correct":"retry",130)+'<h2>'+(good?"Bravo !":"Essaie encore !")+'</h2><div class="big3">'+AS.seq.map(function(v,i){return(i?(v<0?" − ":" + "):"")+Math.abs(v)}).join("")+' = '+AS.res+'</div><p>Ta réponse : <b>'+AS.given+'</b></p>'+
      '<div class="chips"><button class="btn" data-a="areplay">🔁 Réécouter</button><button class="btn g" data-a="anew">🔀 Nouvelle suite</button><button class="btn w" data-a="acfg">⚙ Réglages</button></div></div>';
@@ -832,7 +842,7 @@ VIEWS.audio=function(){
   return h;
 };
 async function audioListen(){
-  var my=++AT;AS.phase="listen";AS.i=0;AS.shown=false;render();var n=AS.seq.length;
+  var my=++AT;AS.phase="listen";AS.i=0;AS.shown=false;AS.sv=null;render();var n=AS.seq.length;
   if(useTTS()){
     var gap=Math.min(2000,P.aud.pace),lines=[{text:"Écoute bien."}];
     AS.seq.forEach(function(v,i){lines.push({text:(i?(v<0?"moins ":"plus "):"")+frNum(Math.abs(v)),gapBeforeMs:gap,id:"n"+i})});
@@ -939,6 +949,8 @@ app.addEventListener("click",function(ev){
    case"fnext":if(FL.wait){FL.wait=false;flashShow("");setTimeout(function(){FL.step()},120)}break;
    case"frestart":flashPrep();break;
    case"fnew":FL.sq=newSeq("flash");FL.seq=FL.sq.seq;FL.res=FL.sq.res;flashPrep();break;
+   case"setm":P[t.dataset.g].m=t.dataset.v;save();render();break;
+   case"svalid":if(ST.screen==="flash")flashSubmit(String(soroVal(FL)));else audioSubmit(String(soroVal(AS)));break;
    case"fcfg":FL.phase="cfg";render();break;
    case"fquit":AT++;clearTimeout(TIM);if(TB)setTB(false);go("home");break;
    case"astart":AU.failed=false;AS.sq=newSeq("aud");AS.seq=AS.sq.seq;AS.res=AS.sq.res;sStart();audioListen();break;
