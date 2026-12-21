@@ -83,7 +83,7 @@ input.nm{font:700 1.3rem inherit;font-family:inherit;padding:12px;border-radius:
 .stp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #ddd6fe}
 .stp b{min-width:64px;text-align:center;font-size:1.2rem;color:var(--v)}.stp button{width:44px;height:44px;border:0;border-radius:12px;background:var(--vl);color:var(--v);font:900 1.3rem inherit;cursor:pointer}
 .tog{border:0;border-radius:999px;padding:8px 16px;font:700 1rem inherit;font-family:inherit;cursor:pointer;background:#e5e7eb;color:#374151}.tog.on{background:var(--g);color:#fff}
-.flashbig{font-size:min(30vw,9rem);font-weight:900;color:var(--v);text-align:center;min-height:1.3em;line-height:1.2;display:flex;align-items:center;justify-content:center}
+.flashbig{font-size:min(52vw,38vh);font-weight:900;color:var(--v);text-align:center;min-height:1.3em;line-height:1.2;display:flex;align-items:center;justify-content:center}
 .wave{font-size:5rem;text-align:center;animation:pulse 1s infinite}
 .modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
 .modal>div{background:#fff;border-radius:22px;padding:20px;max-width:420px;width:100%;text-align:center}
@@ -106,6 +106,8 @@ body.tb .soro{width:min(60vh,60vw)!important}
 body.tb #app{padding-top:7vmin}
 body.tb .soro{width:auto!important;height:58vh!important;max-width:90vw}
 body.tb .say{display:none}
+
+.imagaid{margin:8px 0;padding:8px;border-radius:14px;background:#f5f3ff;border:2px dashed #c4b5fd}.flashbig .soro{max-width:92vw}
 </style></head><body>
 <div id="app"></div><div id="md"></div><button class="btn w tbx" id="tbx" aria-label="Quitter le mode tableau">✕ Quitter le tableau</button>
 <div id="sndslot" style="display:none"></div>
@@ -580,10 +582,11 @@ var K="cds_v2";
 function ld(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 var DEF={students:{},results:[],level:2,pin:"",open:false,
  audio:{mute:false,instr:true,nums:true,enc:true,sfx:true,vol:.9,rate:1,profile:"calm",voice:""},
- flash:{nb:4,lo:1,hi:4,cap:9,diff:1,ms:1000,auto:true,speak:false},
- aud:{nb:4,lo:1,hi:4,cap:9,diff:1,pace:1800}};
+ flash:{nb:4,lo:1,hi:4,cap:9,diff:1,ms:1400,auto:true,speak:false,sn:0},
+ aud:{nb:4,lo:1,hi:4,cap:9,diff:1,pace:3000}};
 var P=Object.assign({},DEF,ld(K)||{});
 ["audio","flash","aud"].forEach(function(k){P[k]=Object.assign({},DEF[k],P[k])});
+if(!P.v3){P.v3=1;P.aud.pace=Math.max(P.aud.pace,3000);P.audio.rate=Math.min(P.audio.rate,.85);P.flash.ms=Math.max(P.flash.ms,1400)}
 var old=ld("cds_v1");
 if(old&&old.stars&&Object.keys(old.stars).length&&!P.migrated){P.students.ancien={name:old.name||"Ancien profil",stars:old.stars,xp:old.xp||0,created:Date.now()};P.migrated=1}
 function save(){try{localStorage.setItem(K,JSON.stringify(P))}catch(e){}}
@@ -652,7 +655,7 @@ function bar(back,title){return'<div class="top notb"><button class="btn w" data
 function bubble(who,t,state){return'<div class="say"><div class="chbox">'+ch(who,state||"explain")+'</div><div class="bubble">'+t+'<button class="spk" data-a="speak" data-v="'+strip(t).replace(/"/g,"&quot;")+'" aria-label="Écouter">🔊</button></div></div>'}
 function stepper(grp,k,label,val,txt){return'<div class="stp"><span>'+label+'</span><span><button data-a="adj" data-g="'+grp+'" data-k="'+k+'" data-v="-1">−</button> <b>'+(txt||val)+'</b> <button data-a="adj" data-g="'+grp+'" data-k="'+k+'" data-v="1">+</button></span></div>'}
 function toggle(grp,k,label,on){return'<div class="stp"><span>'+label+'</span><button class="tog '+(on?"on":"")+'" data-a="tog" data-g="'+grp+'" data-k="'+k+'">'+(on?"Oui":"Non")+'</button></div>'}
-var FLD={nb:[2,12,1],lo:[1,9,1],hi:[1,20,1],ms:[300,3000,100],pace:[800,4000,200]},CAPS=[4,9,19,99],DIFFS=["Facile (+ seulement)","Moyen (+ et −)","Difficile (beaucoup de −)"],MIX=[0,.3,.5];
+var FLD={nb:[2,12,1],lo:[1,9,1],hi:[1,20,1],ms:[300,3000,100],pace:[1000,8000,500],sn:[0,25,1]},CAPS=[4,9,19,99],DIFFS=["Facile (+ seulement)","Moyen (+ et −)","Difficile (beaucoup de −)"],MIX=[0,.3,.5];
 function adj(g,k,d){var o=P[g];if(k==="cap"){var i=CAPS.indexOf(o.cap);o.cap=CAPS[Math.max(0,Math.min(CAPS.length-1,i+d))]}else if(k==="diff"){o.diff=Math.max(0,Math.min(2,o.diff+d))}else{var f=FLD[k];o[k]=Math.max(f[0],Math.min(f[1],o[k]+d*f[2]))}
   if(o.lo>o.hi){if(k==="lo")o.hi=o.lo;else o.lo=o.hi}if(o.cap<o.hi)o.cap=CAPS.filter(function(c){return c>=o.hi})[0]||99;save()}
 function ansBox(kp,ph){var keys=kp==="sym"?["&lt;","=","&gt;"]:["1","2","3","4","5","6","7","8","9"];
@@ -726,7 +729,7 @@ VIEWS.q=function(){
   h+='<div class="card">'+bubble(SS.i%2?"y":"h",q.p,"listen");
   if(q.objs)h+='<div class="objs">'+q.objs+'</div>';
   if(q.mode==="flash")h+='<div class="flash" id="fl"><button class="btn big o" data-a="flashgo">▶ Prêt ?</button></div>';
-  else if(q.noSoro){if(q.imag)h+=hiddenBox()}
+  else if(q.noSoro){if(q.imag){var mm=String(q.p).match(/<b>\s*(\d+)/);if(mm){var nn=+mm[1],dg=nn>9?[Math.floor(nn/10),nn%10]:[nn];h+='<div class="imagaid"><div class="muted center">🧠 Voici ton soroban au départ. Imagine-le dans ta tête !</div><div id="qi"></div></div>';mounts.push({id:"qi",o:{rods:dg.length,vals:dg,locked:true,mini:true}})}else h+=hiddenBox()}}
   else{mounts.push({id:"qs",o:{rods:q.rods||1,vals:q.show||q.start||[0],locked:!!q.show,ref:function(c){SS.ctl=c}}});h+='<div id="qs"></div>'}
   if(q.mode==="set")h+='<div class="center"><button class="btn big g" data-a="check">Valider ✔</button></div>';
   if(q.mode==="type")h+=ansBox(q.kp);
@@ -778,7 +781,7 @@ VIEWS.flash=function(){
   var o=P.flash,h='';
   if(FL.phase==="cfg"){
     h=bar("home","⚡ Flash Anzan")+'<div class="card"><div class="say"><div class="chbox">'+ch("y","welcome",90)+'</div><div class="bubble">Regarde les nombres un par un, garde le résultat dans ta tête, puis tape-le !</div></div>'+
-     cfgView("flash","",stepper("flash","ms","Durée de chaque nombre",o.ms,(o.ms/1000).toFixed(1)+" s")+toggle("flash","auto","Défilement automatique",o.auto)+toggle("flash","speak","Dire les nombres à voix haute",o.speak))+
+     cfgView("flash","",stepper("flash","sn","Séance du livre (0 = libre)",o.sn,o.sn?"Séance "+o.sn+(o.sn<=2?" · lecture du soroban":" · opérations de la séance"):"Libre")+stepper("flash","ms","Durée de chaque nombre",o.ms,(o.ms/1000).toFixed(1)+" s")+toggle("flash","auto","Défilement automatique",o.auto)+toggle("flash","speak","Dire les nombres à voix haute",o.speak))+
      '<div class="chips" style="margin-top:12px"><button class="btn big g" data-a="fstart">▶ Démarrer</button><button class="btn" data-a="tbon" data-v="flash">📽️ Mode Tableau</button><button class="btn w" data-a="audioset">🔊 Son et voix</button></div></div>';
   }else if(FL.phase==="run"||FL.phase==="prep"){
     h='<div class="card center"><div class="flashbig" id="fd" aria-live="polite"></div><div class="chips">'+
@@ -798,12 +801,17 @@ function flashRun(from){
   var o=P.flash,my=++AT;FL.phase="run";FL.paused=false;FL.i=from||0;render();
   function step(){if(my!==AT)return;
     if(FL.i>=FL.seq.length){FL.phase="ans";render();speakP("Quel est le résultat ?","nums");return}
-    var v=FL.seq[FL.i],t=(FL.i?(v<0?"−":"+"):"")+Math.abs(v);flashShow(t);tone(660,.06,"sine",.08);if(o.speak)speakP((FL.i?(v<0?"moins ":"plus "):"")+frNum(Math.abs(v)),"nums");FL.i++;
+    var v=FL.seq[FL.i],t=(FL.i?(v<0?"−":"+"):"")+Math.abs(v);if(FL.sq&&FL.sq.read){flashShow("");mountSoroban($("fd"),{rods:1,vals:[v],locked:true})}else flashShow(t);tone(660,.06,"sine",.08);if(o.speak)speakP((FL.i?(v<0?"moins ":"plus "):"")+frNum(Math.abs(v)),"nums");FL.i++;
     if(o.auto)TIM=setTimeout(function(){if(my!==AT)return;flashShow("");TIM=setTimeout(step,160)},o.ms);else FL.wait=true}
   FL.step=step;step();
 }
 function flashPrep(){var my=++AT,c=3;FL.phase="prep";render();(function t(){if(my!==AT)return;if(c===0){flashRun(0);return}flashShow(String(c));tone(500,.08,"sine",.1);c--;TIM=setTimeout(t,650)})()}
-function newSeq(g){var o=P[g],r=mkSeq(o.nb,o.lo,o.hi,o.cap,MIX[o.diff]);return r}
+function flashGenFor(n){var m=n;while(m>=1){var gs=(S[m]&&S[m].games)||[];for(var i=0;i<gs.length;i++)if(/^flash/.test(gs[i][0])&&G[gs[i][0]])return gs[i][0];m--}return"flash"}
+function seanSeq(n){
+  if(n<=2){var hi=4,v=rnd(0,hi);return{seq:[v],res:v,read:true}}
+  var q=G[flashGenFor(n)](2),sq=q.seq.map(function(s){return parseInt(String(s).replace("−","-").replace("+",""),10)});
+  return{seq:sq,res:+q.ans}}
+function newSeq(g){var o=P[g];if(g==="flash"&&o.sn>0)return seanSeq(o.sn);var r=mkSeq(o.nb,o.lo,o.hi,o.cap,MIX[o.diff]);return r}
 /* ---------- Calcul mental audio ---------- */
 VIEWS.audio=function(){
   var o=P.aud,h='';
@@ -980,7 +988,7 @@ $("md").addEventListener("click",function(e){var t=e.target.closest("[data-a]");
   if(a==="dodelall"){P.students={};P.results=[];SESS={mode:null,student:null,tmp:{stars:{},xp:0}};save();closeModal();_go("teacher")}});
 document.addEventListener("input",function(e){var t=e.target;if(t.id==="vol"){P.audio.vol=+t.value;save()}else if(t.id==="rate"){P.audio.rate=+t.value;save()}else if(t.id==="voice"){P.audio.voice=t.value;save()}});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
-window.__tap=sTap;var VU=false;function voiceUnlock(){if(VU||!HAS)return;VU=true;try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="fr-FR";speechSynthesis.speak(u);speechSynthesis.getVoices();loadV()}catch(e){}}document.addEventListener("pointerdown",function(){voiceUnlock();try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}},{once:false,passive:true});window.__cds={G:G,S:S,go:go,P:function(){return P},SESS:function(){return SESS},ST:function(){return ST},frNum:frNum,mkSeq:mkSeq};
+window.__tap=sTap;var VU=false;function voiceUnlock(){if(VU||!HAS)return;VU=true;try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="fr-FR";speechSynthesis.speak(u);speechSynthesis.getVoices();loadV()}catch(e){}}document.addEventListener("pointerdown",function(){voiceUnlock();try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}},{once:false,passive:true});window.__cds={G:G,S:S,go:go,P:function(){return P},SESS:function(){return SESS},ST:function(){return ST},frNum:frNum,mkSeq:mkSeq,seanSeq:seanSeq,flashGenFor:flashGenFor,go2:function(s,o){return go(s,o)},setFlash:function(o){Object.assign(P.flash,o);FL={phase:"cfg"};go("flash")},imagQ:function(g){SS={kind:"x",gens:[g],total:3,i:0,ok:0,res:[],id:"t",l:3,n:19};nextQ()}};
 render();
 })();
 </script></body></html>
